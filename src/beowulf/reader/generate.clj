@@ -171,7 +171,8 @@
 (defn generate-set
   "Actually not sure what the mexpr representation of set looks like"
   [tree context]
-  (throw (ex-info "Not Yet Implemented" {:feature "generate-set"})))
+  (throw (ex-info "Not Yet Implemented" {:phase :generate :type :beowulf
+                                         :feature "generate-set"})))
 
 (defn generate-assign
   "Generate an assignment statement based on this `tree`. If the thing 
@@ -238,6 +239,7 @@
                 ;; else
                  (throw (ex-info "Unrecognised infix operator symbol"
                                  {:phase :generate
+                                  :type :beowulf
                                   :fragment p})))
           :list (gen-dot-terminated-list (rest p))
           (:lhs :rhs) (generate (second p) context)
@@ -268,9 +270,11 @@
 
       ;; default
           (throw (ex-info (str "Unrecognised head: " (first p))
-                          {:generating p})))
+                          {:phase :generate :type :beowulf :generating p})))
         p))
      (catch Throwable any
        (throw (ex-info "Could not generate"
-                       {:generating p}
+                       (merge {:phase :generate :type :beowulf}
+                              (select-keys (ex-data any) [:fragment :feature])
+                              {:generating p})
                        any))))))

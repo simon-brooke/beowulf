@@ -65,7 +65,8 @@
      (throw (ex-info
              (str "Ic ne behæfd: " (f/pprint-failure p))
              {:cause :parse-failure
-              :phase   :simplify
+              :phase :simplify
+              :type :lisp
               :failure p}))
      (simplify-tree p :expr)))
   ([p context]
@@ -90,7 +91,7 @@
                              (:strict *options*)
                               (throw
                                (ex-info "Cannot parse comments in strict mode"
-                                        {:cause :strict})))
+                                        {:cause :strict :phase :simplify :type :strict})))
                    (:decimal :integer :mconst :octal :scientific) p
                    :dotted-pair (if
                                  (= context :mexpr)
@@ -109,7 +110,7 @@
                            (:strict *options*)
                             (throw
                              (ex-info "Cannot parse meta expressions in strict mode"
-                                      {:cause :strict}))
+                                      {:cause :strict :phase :simplify :type :strict}))
                             [:mexpr (simplify-tree (second p) :mexpr)])
                    :list (if
                           (= context :mexpr)

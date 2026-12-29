@@ -101,7 +101,9 @@
                :else (throw
                       (ex-info
                        (str "INTEROP: ungecnáwen þegnung `" fn-symbol "`")
-                       {:cause      :interop
+                       {:phase :host :type :lisp
+                        :function 'INTEROP :args (list fn-symbol args)
+                        :cause      :interop
                         :detail     :not-found
                         :name       fn-symbol
                         :also-tried l-name})))
@@ -119,11 +121,15 @@
           :else (throw
                  (ex-info
                   (str "INTEROP: Ne can eahtiende `" result "` to Lisp 1.5.")
-                  {:cause  :interop
+                  {:phase :host :type :beowulf
+                   :function 'INTEROP :args (list fn-symbol args)
+                   :cause  :interop
                    :detail :not-representable
                    :result result})))))
     (throw
      (ex-info
       (str "INTEROP ne āfand innan Lisp 1.5.")
-      {:cause  :interop
+      {:phase :host :type :strict
+       :function 'INTEROP :args (list fn-symbol args)
+       :cause  :interop
        :detail :strict}))))

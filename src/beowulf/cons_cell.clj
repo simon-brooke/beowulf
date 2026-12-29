@@ -78,7 +78,9 @@
         this)
       (throw (ex-info
               (str "Uncynlic miercels in RPLACA: `" value "` (" (type value) ")")
-              {:cause  :bad-value
+              {:phase :host :type :lisp
+               :function 'RPLACA :args (list this value)
+               :cause :bad-value
                :detail :rplaca}))))
 
   (rplacd [this value]
@@ -93,8 +95,10 @@
         this)
       (throw (ex-info
               (str "Uncynlic miercels in RPLACD: `" value "` (" (type value) ")")
-              {:cause  :bad-value
-               :detail :rplaca}))))
+              {:phase :host :type :lisp
+               :function 'RPLACD :args (list this value)
+               :cause :bad-value
+               :detail :rplacd}))))
 
   (getCar [this]
     (. this CAR))
@@ -248,8 +252,10 @@
   (try
     (ConsCell. car cdr (gensym "c"))
     (catch Exception any
-      (throw (ex-info "Ne meahte cræfte cons cell" {:car car
-                                                       :cdr cdr} any)))))
+      (throw (ex-info "Ne meahte cræfte cons cell"
+                      {:phase :host :type :beowulf
+                       :car car :cdr cdr}
+                      any)))))
 
 (defn make-beowulf-list
   "Construct a linked list of cons cells with the same content as the
@@ -270,5 +276,5 @@
       NIL)
     (catch Exception any
       (throw (ex-info "Ne meahte cræfte Beowulf líste"
-                      {:content x}
+                      {:phase :host :type :beowulf :content x}
                       any)))))
