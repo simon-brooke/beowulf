@@ -59,10 +59,10 @@
      (loop [body' body]
        (cond
          (= body' NIL) (throw (ex-info (str "Mislar GO miercels: `" target "`")
-                                       {:phase :lisp
+                                       {:phase :eval
                                         :function 'PROG
                                         :type :lisp
-                                        :code :A6
+                                        :code 'A6
                                         :target target}))
          (= (.getCar body') target) body'
          :else (recur (.getCdr body')))))))
@@ -214,11 +214,11 @@
                                        (recur (find-target target body))
                                        (throw (ex-info (str "Uncynlic GO miercels `"
                                                             target "`")
-                                                       {:phase :lisp
+                                                       {:phase :eval
                                                         :function 'PROG
                                                         :args program
                                                         :type :lisp
-                                                        :code :A6
+                                                        :code 'A6
                                                         :target target
                                                         :targets targets}))))
                           *PROGRETURN* (.getCdr v)
@@ -287,6 +287,22 @@
                             :type :beowulf}
                            any))))))
 
+(defn- apply-error-data
+  "Propagate diagnostics, but never let a host exception signal REPL control
+   flow. The complete original data remains available through ex-cause."
+  [function args e]
+  (let [data (ex-data e)]
+    (merge {:phase :apply :function function :args args :type :beowulf}
+           (when (and (instance? ArithmeticException e)
+                      (#{'QUOTIENT 'REMAINDER} function)
+                      (number? (second args))
+                      (zero? (second args)))
+             {:phase :host :type :lisp :code 'G1})
+           (select-keys data [:phase :type :function :args :code :detail
+                              :expr :target :targets :name :also-tried :result])
+           (when (#{:interop :bad-cell :bad-value :upstream-error} (:cause data))
+             (select-keys data [:cause])))))
+
 (defn- apply-symbolic
   "Apply this `funtion-symbol` to these `args` in this `environment` and 
    return the result."
@@ -307,16 +323,14 @@
                                (catch Exception any
                                  (throw (ex-info (str "Uncynlic þegnung: "
                                                       (.getMessage any))
-                                                 {:phase :apply
-                                                  :function function-symbol
-                                                  :args args
-                                                  :type :beowulf}
+                                                 (apply-error-data function-symbol args any)
                                                  any))))
-                     :else (ex-info "þegnung ne āfand"
-                                    {:phase :apply
-                                     :function function-symbol
-                                     :args args
-                                     :type :beowulf}))]
+                     :else (throw (ex-info "þegnung ne āfand"
+                                           {:phase :apply
+                                            :function function-symbol
+                                            :args args
+                                            :type :lisp
+                                            :code 'A2})))]
     (trace-response function-symbol result depth)
     result))
 
@@ -374,9 +388,9 @@
                                        NIL
                                        (throw (ex-info "NIL sí ne þegnung"
                                                        {:phase :apply
-                                                        :function "NIL"
+                                                        :function NIL
                                                         :args args
-                                                        :type :beowulf})))
+                                                        :type :lisp})))
                     (= (ATOM function) T) (apply-symbolic function args environment (inc depth))
                     :else (case (first function)
                             LABEL (apply-label function args environment depth)
@@ -389,7 +403,7 @@
                                             {:phase :apply
                                              :function function
                                              :args args
-                                             :type :beowulf}))))]
+                                             :type :lisp}))))]
        (trace-response 'APPLY result depth)
        result))))
 
@@ -399,7 +413,7 @@
   "Inner guts of primitive COND. All `clauses` are assumed to be
   `beowulf.cons-cell/ConsCell` objects. Note that tests in Lisp 1.5
    often return `F`, not `NIL`, on failure. If no clause matches,
-   then, strictly, we throw an error with code `:A3`.
+   then, strictly, we throw an error with code `A3`.
 
    See pages 13 and 71 of the Lisp 1.5 Programmers Manual."
   [clauses env depth]
@@ -416,7 +430,7 @@
                          :function 'COND
                          :args (list clauses)
                          :type :lisp
-                         :code :A3}))
+                         :code 'A3}))
         NIL))))
 
 (defn- EVLIS
@@ -449,7 +463,7 @@
                            :function 'EVAL
                            :args (list expr env depth)
                            :type :lisp
-                           :code :A8})))))))
+                           :code 'A8})))))))
 
 (defn EVAL
   "Evaluate this `expr` and return the result. If `environment` is not passed,
@@ -476,6 +490,9 @@
                                     (ex-info
                                      (str "EVAL: strings not allowed in strict mode: \"" expr "\"")
                                      {:phase  :eval
+                                      :type :strict
+                                      :function 'EVAL
+                                      :args (list expr env depth)
                                       :detail :strict
                                       :expr   expr}))
                                    (symbol expr))

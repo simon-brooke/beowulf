@@ -39,12 +39,13 @@
 (defn lax?
   "Are we in lax mode? If so. return true; is not, throw an exception with 
    this `symbol`."
-  [symbol]
+  [symbol & args]
   (when (:strict *options*)
     (throw (ex-info (format "%s ne āfand innan Lisp 1.5" symbol)
                     {:type :strict
                      :phase :host
-                     :function symbol})))
+                     :function symbol
+                     :args args})))
   true)
 
 ;;;; Basic operations on cons cells ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -66,7 +67,7 @@
                    {:phase :host
                     :function 'CAR
                     :args (list x)
-                    :type :beowulf}))))
+                    :type :lisp}))))
 
 (defn CDR
   "Return the item indicated by the second pointer of a pair. NIL is treated
@@ -80,7 +81,7 @@
                    {:phase :host
                     :function 'CDR
                     :args (list x)
-                    :type :beowulf}))))
+                    :type :lisp}))))
 
 
 (defn uaf
@@ -93,17 +94,17 @@
     (empty? path) l
     (not (instance? ConsCell l)) (throw (ex-info (str "Ne liste: "
                                                       l "; " (type l))
-                                                 {:phase :eval
-                                                  :function "universal access function"
+                                                 {:phase :host
+                                                  :function 'uaf
                                                   :args [l path]
-                                                  :type :beowulf}))
+                                                  :type :lisp}))
     :else (case (last path)
             \a (uaf (.first l) (butlast path))
             \d (uaf (.getCdr l) (butlast path))
             (throw (ex-info (str "uaf: unexpected letter in path (only `a` and `d` permitted): "
                                  (last path))
-                            {:phase :eval
-                             :function "universal access function"
+                            {:phase :host
+                             :function 'uaf
                              :args [l path]
                              :type :beowulf})))))
 
@@ -159,7 +160,7 @@
                   (str (.getMessage any) " in RPLACA: `")
                   {:cause :upstream-error
                    :phase :host
-                   :function :rplaca
+                   :function 'RPLACA
                    :args (list cell value)
                    :type :beowulf}
                   any))))
@@ -167,16 +168,16 @@
               (str "Un-ġefōg þing in RPLACA: `" value "` (" (type value) ")")
               {:cause :bad-value
                :phase :host
-               :function :rplaca
+               :function 'RPLACA
                :args (list cell value)
-               :type :beowulf})))
+               :type :lisp})))
     (throw (ex-info
             (str "Uncynlic miercels in RPLACA: `" cell "` (" (type cell) ")")
             {:cause :bad-cell
              :phase :host
-             :function :rplaca
+             :function 'RPLACA
              :args (list cell value)
-             :type :beowulf}))))
+             :type :lisp}))))
 
 (defn RPLACD
   "Replace the CDR pointer of this `cell` with this `value`. Dangerous, should
@@ -199,7 +200,7 @@
                   (str (.getMessage any) " in RPLACD: `")
                   {:cause :upstream-error
                    :phase :host
-                   :function :rplacd
+                   :function 'RPLACD
                    :args (list cell value)
                    :type :beowulf}
                   any))))
@@ -207,16 +208,17 @@
               (str "Un-ġefōg þing in RPLACD: `" value "` (" (type value) ")")
               {:cause :bad-value
                :phase :host
-               :function :rplacd
+               :function 'RPLACD
                :args (list cell value)
-               :type :beowulf})))
+               :type :lisp})))
     (throw (ex-info
             (str "Uncynlic miercels in RPLACD: `" cell "` (" (type cell) ")")
             {:cause :bad-cell
              :phase :host
+             :function 'RPLACD
              :detail :rplacd
              :args (list cell value)
-             :type :beowulf}))))
+             :type :lisp}))))
 
 (defn LIST
   [& args]
@@ -410,7 +412,7 @@
   "Throw an error"
   [& args]
   (throw (ex-info "LISP STÆFLEAHTER" {:args args
-                                      :phase :eval
+                                      :phase :lisp
                                       :function 'ERROR
                                       :type :lisp
                                       :code (or (first args) 'A1)})))
@@ -523,7 +525,7 @@
               :else (throw
                      (ex-info "Misformatted property list (missing magic marker)"
                               {:phase :host
-                               :function :get
+                               :function 'GET
                                :args (list symbol indicator)
                                :type :beowulf})))]
     ;; (println "<< GET returning: " val)
@@ -593,7 +595,7 @@
    
    **NOTE THAT** this is an extension function, not available in strct mode."
   [symbol]
-  (when (lax? 'DOC)
+  (when (lax? 'DOC symbol)
     (open-doc symbol)))
 
 (defn CONSP
@@ -603,5 +605,5 @@
    I believe that Lisp 1.5 did not have any mechanism for testing whether an
    argument was, or was not, a cons cell."
   [o]
-  (when (lax? 'CONSP)
+  (when (lax? 'CONSP o)
     (if (instance? ConsCell o) 'T 'F)))

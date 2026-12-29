@@ -79,8 +79,9 @@
   (let [source (strip-line-comments s)
         parse-tree (parse source)]
     (if (instance? Failure parse-tree)
-      (doall (println (number-lines source parse-tree))
-             (throw (ex-info "Ne can forstande " (assoc parse-tree :source source))))
+      (do (println (number-lines source parse-tree))
+          (throw (ex-info "Ne can forstande "
+                          (assoc parse-tree :phase :parse :type :lisp :source source))))
       (generate (simplify parse-tree)))))
 
 (defn- dummy-read-chars [prompt]
@@ -114,7 +115,9 @@
    (gsp (read-from-console (:prompt *options*))))
   ([input]
    (cond
-     (empty? input) (READ)
+     (and (seqable? input) (empty? input)) (READ)
      (string? input) (gsp input)
      (instance? InputStream input) (READ (slurp input))
-     :else    (throw (ex-info "READ: `input` should be a string or an input stream" {})))))
+     :else    (throw (ex-info "READ: `input` should be a string or an input stream"
+                              {:phase :parse :type :beowulf
+                               :function 'READ :args (list input)})))))

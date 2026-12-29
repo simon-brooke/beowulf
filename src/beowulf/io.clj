@@ -164,11 +164,15 @@
          res (try (resource filename)
                   (catch Throwable _ nil))
          content (try (READ (slurp (or file res)))
-                      (catch Throwable _
+                      (catch Throwable e
                         (throw (ex-info "Ne can ārǣde"
-                                        {:context "SYSIN"
+                                        {:phase :host
+                                         :type :beowulf
+                                         :function 'SYSIN
+                                         :args (list filename)
+                                         :context "SYSIN"
                                          :filename filename
-                                         :filepath fp}))))]
+                                         :filepath fp} e))))]
      (swap! oblist
             #(when (or % (seq content))
                (resolve-subroutines content))))))
